@@ -1,111 +1,142 @@
-.loading-screen {
+/* ==========================================================================
+   AI Study Buddy - Loading Screen Styles
+   Theme: "PENCIL & PAPER (Warm Neutral)"
+   ========================================================================== */
+
+.modern-loading-screen {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100vw;
   height: 100vh;
-  background: linear-gradient(135deg, #0e0e0e 0%, #1a1a1a 50%, #2d2d2d 100%);
+  background-color: var(--bg-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 9999;
   overflow: hidden;
+  transition: background-color 0.25s ease;
 }
 
-.loading-content {
-  text-align: center;
-  animation: fadeIn 0.5s ease-in;
-}
-
-.glowing-text {
-  font-size: 3.5rem;
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: 2px;
-  margin-bottom: 2rem;
+.loading-card {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
+  text-align: center;
+  padding: 2.75rem 3rem;
+  background: var(--bg-secondary);
+  border: 1.5px solid var(--border-medium);
+  border-radius: 24px;
+  box-shadow: var(--shadow-lg);
+  max-width: 380px;
+  width: 90%;
+  animation: slideUp 0.4s ease-out;
 }
 
-.glow-char {
-  display: inline-block;
-  transition: all 0.3s ease;
+.loading-logo-ring {
   position: relative;
-  text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+  width: 72px;
+  height: 72px;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.glow-char.active {
-  color: #ffd700;
-  text-shadow: 
-    0 0 20px #ffd700,
-    0 0 40px #ffd700,
-    0 0 60px #ffd700,
-    0 0 80px #ffd700,
-    0 0 100px #ffffff;
-  transform: scale(1.1);
-  animation: glowPulse 0.4s ease-in-out;
+.loading-icon-wrapper {
+  position: relative;
+  z-index: 2;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  background-color: var(--brand-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-medium);
 }
 
-.loading-subtitle {
-  font-size: 1.2rem;
-  color: #9ca3af;
-  font-weight: 400;
-  letter-spacing: 1px;
-  animation: fadeInUp 0.8s ease-out 0.3s both;
+.loading-cap-icon {
+  font-size: 1.75rem;
+  color: var(--text-inverted);
 }
 
-@keyframes glowPulse {
+.loading-pulse-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 22px;
+  border: 2px solid var(--border-medium);
+  opacity: 0.6;
+  animation: pulseRing 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+.loading-pulse-ring.ring-2 {
+  inset: -14px;
+  border-radius: 28px;
+  animation-delay: 0.6s;
+  opacity: 0.3;
+}
+
+@keyframes pulseRing {
   0% {
-    transform: scale(1);
+    transform: scale(0.92);
+    opacity: 0.6;
   }
   50% {
-    transform: scale(1.2);
+    transform: scale(1.06);
+    opacity: 0.2;
   }
   100% {
-    transform: scale(1.1);
+    transform: scale(0.92);
+    opacity: 0.6;
   }
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.loading-app-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+  margin-bottom: 0.4rem;
 }
 
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.loading-status-message {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-bottom: 1.75rem;
+  line-height: 1.4;
 }
 
-/* Responsive design */
-@media (max-width: 768px) {
-  .glowing-text {
-    font-size: 2.5rem;
-    letter-spacing: 1px;
-  }
-  
-  .loading-subtitle {
-    font-size: 1rem;
-  }
+.loading-progress-bar {
+  width: 100%;
+  height: 4px;
+  background: var(--bg-tertiary);
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
 }
 
-@media (max-width: 480px) {
-  .glowing-text {
-    font-size: 2rem;
-    letter-spacing: 0.5px;
+.loading-progress-fill {
+  width: 45%;
+  height: 100%;
+  background-color: var(--brand-primary);
+  border-radius: 999px;
+  position: absolute;
+  animation: progressIndeterminate 1.4s ease-in-out infinite;
+}
+
+@keyframes progressIndeterminate {
+  0% {
+    left: -40%;
+    width: 30%;
   }
-  
-  .loading-subtitle {
-    font-size: 0.9rem;
+  50% {
+    left: 25%;
+    width: 60%;
   }
-} 
+  100% {
+    left: 105%;
+    width: 30%;
+  }
+}

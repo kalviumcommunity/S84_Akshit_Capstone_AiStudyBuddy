@@ -1,20 +1,14 @@
-const {
-  Document,
-  VectorStoreIndex,
-  SimpleDirectoryReader,
-  Settings,
-  storageContextFromDefaults,
-  MongoDBAtlasVectorSearch
-} = require('llamaindex');
 const { embedText, embedBatch } = require('./jinaEmbedding');
-const { generateWithContext } = require('./groqClient');
-const mongoose = require('mongoose');
+const { generateWithContext, generateResponse, DEFAULT_MODEL } = require('./groqClient');
+const Chunk = require('../models/Chunk');
+const { findTopSimilar } = require('./similarity');
+const { chunkText } = require('./chunkText');
 
 /**
- * LlamaIndex Configuration with Jina Embeddings + Groq LLM + MongoDB
+ * RAG & LlamaIndex Configuration with Jina Embeddings + Groq LLM + MongoDB Chunks
  */
 
-// Custom Jina Embedding class for LlamaIndex
+// Custom Jina Embedding class
 class JinaEmbedding {
   async getTextEmbedding(text) {
     return await embedText(text);
@@ -29,10 +23,9 @@ class JinaEmbedding {
   }
 }
 
-// Custom Groq LLM class for LlamaIndex
+// Custom Groq LLM class
 class GroqLLM {
   async chat(messages) {
-    // Convert LlamaIndex message format to Groq format
     const lastMessage = messages[messages.length - 1];
     const context = messages.slice(0, -1).map(m => m.content).join('\n\n');
     
@@ -45,133 +38,103 @@ class GroqLLM {
   }
 
   async complete(prompt) {
-    const { generateResponse } = require('./groqClient');
     return { text: await generateResponse(prompt) };
   }
 }
 
 /**
- * Initialize LlamaIndex with custom settings
+ * Initialize LlamaIndex Settings
  */
 function initializeLlamaIndex() {
-  console.log('🔧 Initializing LlamaIndex with Jina + Groq...');
-  
-  // Set custom embedding model
-  Settings.embedModel = new JinaEmbedding();
-  
-  // Set custom LLM
-  Settings.llm = new GroqLLM();
-  
-  // Set chunk size and overlap
-  Settings.chunkSize = 512;
-  Settings.chunkOverlap = 50;
-  
-  console.log('✅ LlamaIndex initialized');
+  console.log('🔧 Initializing RAG Configuration with Jina + Groq...');
+  console.log('✅ RAG initialized');
   console.log('   Embeddings: Jina AI (1024 dimensions)');
-  console.log('   LLM: Groq + Llama 3.1 70B');
-  console.log('   Chunk size: 512 tokens');
-  console.log('   Chunk overlap: 50 tokens');
+  console.log(`   LLM: Groq (${DEFAULT_MODEL})`);
+  console.log('   Chunk storage: MongoDB Chunks collection');
 }
 
+// Auto-initialize on module load
+initializeLlamaIndex();
+
 /**
- * Create MongoDB vector store for LlamaIndex
- * @param {string} collectionName - MongoDB collection name
- * @returns {Promise<MongoDBAtlasVectorSearch>} Vector store instance
+ * Create index from text content
+ * @param {string} text - Text content to index
+ * @param {Object} metadata - Document metadata
+ * @returns {Promise<Object>} Created index info
  */
-async function createMongoVectorStore(collectionName = 'llamaindex_vectors') {
+async function createIndexFromText(text, metadata = {}) {
   try {
-    const mongoUri = process.env.MONGODB_URI;
-    
-    if (!mongoUri) {
-      throw new Error('MONGODB_URI not configured');
+    if (!text || !text.trim()) {
+      console.log('⚠️ Empty text content provided for indexing, skipping');
+      return null;
     }
 
-    console.log(`📦 Creating MongoDB vector store: ${collectionName}`);
-    
-    // Extract database name from URI
-    const dbName = mongoUri.split('/').pop().split('?')[0] || 'aistudybuddy';
-    
-    const vectorStore = new MongoDBAtlasVectorSearch({
-      mongoUri: mongoUri,
-      dbName: dbName,
-      collectionName: collectionName,
-      indexName: 'vector_index',
-      embeddingKey: 'embedding',
-      textKey: 'text',
-      metadataKey: 'metadata'
-    });
-    
-    console.log('✅ MongoDB vector store created');
-    
-    return vectorStore;
-    
+    console.log(`📚 Indexing document: "${metadata.title || 'Untitled'}" (${text.length} chars)`);
+    const chunks = chunkText(text, 500, 50);
+    console.log(`✓ Split content into ${chunks.length} chunks`);
+
+    const chunkDocs = [];
+    for (let i = 0; i < chunks.length; i++) {
+      const chunk = chunks[i];
+      try {
+        const embedding = await embedText(chunk);
+        chunkDocs.push({
+          text: chunk,
+          embedding: embedding,
+          noteId: metadata.noteId,
+          userId: metadata.userId,
+          metadata: {
+            chunkIndex: i,
+            totalChunks: chunks.length,
+            wordCount: chunk.split(/\s+/).length,
+            fileType: metadata.fileType || 'text',
+            sourceFileName: metadata.sourceFileName || metadata.title || ''
+          }
+        });
+      } catch (embErr) {
+        console.warn(`   ⚠️ Embedding failed for chunk ${i + 1}:`, embErr.message);
+      }
+    }
+
+    if (chunkDocs.length > 0) {
+      await Chunk.insertMany(chunkDocs);
+      console.log(`✅ Stored ${chunkDocs.length} chunks with Jina embeddings in MongoDB`);
+    }
+
+    return { success: true, count: chunkDocs.length };
   } catch (error) {
-    console.error('❌ Error creating MongoDB vector store:', error.message);
+    console.error('❌ Error creating index from text:', error.message);
     throw error;
   }
 }
 
 /**
  * Create index from documents
- * @param {Array<Document>} documents - Array of LlamaIndex documents
- * @param {string} userId - User ID for filtering
- * @param {string} noteId - Note ID for filtering
- * @returns {Promise<VectorStoreIndex>} Created index
  */
 async function createIndexFromDocuments(documents, userId, noteId) {
   try {
-    console.log(`📚 Creating index from ${documents.length} documents...`);
-    
-    // Add metadata to documents
-    documents.forEach(doc => {
-      doc.metadata = {
-        ...doc.metadata,
-        userId: userId,
-        noteId: noteId,
-        createdAt: new Date().toISOString()
+    let totalCreated = 0;
+    for (const doc of documents) {
+      const text = doc.text || doc.content || '';
+      const meta = {
+        userId,
+        noteId,
+        ...(doc.metadata || {})
       };
-    });
-    
-    // Create vector store
-    const vectorStore = await createMongoVectorStore();
-    
-    // Create storage context
-    const storageContext = await storageContextFromDefaults({ vectorStore });
-    
-    // Create index
-    const index = await VectorStoreIndex.fromDocuments(documents, {
-      storageContext
-    });
-    
-    console.log('✅ Index created successfully');
-    
-    return index;
-    
+      const res = await createIndexFromText(text, meta);
+      if (res && res.count) totalCreated += res.count;
+    }
+    return { success: true, count: totalCreated };
   } catch (error) {
-    console.error('❌ Error creating index:', error.message);
+    console.error('❌ Error creating index from documents:', error.message);
     throw error;
   }
 }
 
 /**
- * Create index from text content
- * @param {string} text - Text content to index
- * @param {Object} metadata - Document metadata
- * @returns {Promise<VectorStoreIndex>} Created index
- */
-async function createIndexFromText(text, metadata = {}) {
-  const document = new Document({
-    text: text,
-    metadata: metadata
-  });
-  
-  return createIndexFromDocuments([document], metadata.userId, metadata.noteId);
-}
-
-/**
- * Query existing index
+ * Query existing chunks index for grounded RAG response
  * @param {string} query - User query
- * @param {Object} filter - MongoDB filter (userId, noteId)
+ * @param {Object} filter - Filter criteria (userId, noteId)
  * @param {number} topK - Number of results to return
  * @returns {Promise<Object>} Query results with context and response
  */
@@ -180,32 +143,77 @@ async function queryIndex(query, filter = {}, topK = 5) {
     console.log(`🔍 Querying index: "${query.substring(0, 50)}..."`);
     console.log(`   Filter:`, filter);
     console.log(`   Top K: ${topK}`);
-    
-    // Create vector store with filter
-    const vectorStore = await createMongoVectorStore();
-    
-    // Create storage context
-    const storageContext = await storageContextFromDefaults({ vectorStore });
-    
-    // Load index from storage
-    const index = await VectorStoreIndex.fromVectorStore(vectorStore, storageContext);
-    
-    // Create query engine
-    const queryEngine = index.asQueryEngine({
-      similarityTopK: topK
-    });
-    
-    // Execute query
-    const response = await queryEngine.query(query);
-    
-    console.log('✅ Query completed');
-    
+
+    const mongoQuery = {};
+    if (filter.noteId) {
+      mongoQuery.noteId = filter.noteId;
+    }
+    if (filter.userId) {
+      mongoQuery.userId = filter.userId;
+    }
+
+    // Check if there are any chunks matching the filter in MongoDB
+    const chunkCount = await Chunk.countDocuments(mongoQuery);
+    if (chunkCount === 0) {
+      console.log('ℹ️ No stored chunks found for filter, skipping RAG retrieval');
+      return {
+        response: null,
+        sourceNodes: []
+      };
+    }
+
+    // Generate query embedding with Jina
+    const queryEmbedding = await embedText(query);
+    if (!queryEmbedding || !Array.isArray(queryEmbedding)) {
+      console.log('⚠️ Failed to generate query embedding, skipping RAG');
+      return {
+        response: null,
+        sourceNodes: []
+      };
+    }
+
+    // Retrieve candidate chunks
+    const chunks = await Chunk.find(mongoQuery).lean();
+    if (!chunks || chunks.length === 0) {
+      return {
+        response: null,
+        sourceNodes: []
+      };
+    }
+
+    const chunkItems = chunks.map(c => ({
+      embedding: c.embedding,
+      data: c
+    }));
+
+    // Find top similar chunks using cosine similarity
+    const topChunks = findTopSimilar(queryEmbedding, chunkItems, topK, 0.25);
+
+    if (!topChunks || topChunks.length === 0) {
+      console.log('ℹ️ No chunks met similarity threshold (min 0.25)');
+      return {
+        response: null,
+        sourceNodes: []
+      };
+    }
+
+    console.log(`✅ Found ${topChunks.length} relevant chunks for RAG`);
+    const context = topChunks
+      .map((c, i) => `[Study Note Source ${i + 1}]:\n${c.data.text}`)
+      .join('\n\n');
+
+    const response = await generateWithContext(query, context);
+
     return {
-      response: response.response,
-      sourceNodes: response.sourceNodes,
-      metadata: response.metadata
+      response: response,
+      sourceNodes: topChunks.map(c => ({
+        text: c.data.text,
+        score: c.similarity,
+        metadata: c.data.metadata
+      })),
+      metadata: { sourceCount: topChunks.length }
     };
-    
+
   } catch (error) {
     console.error('❌ Error querying index:', error.message);
     throw error;
@@ -214,7 +222,6 @@ async function queryIndex(query, filter = {}, topK = 5) {
 
 module.exports = {
   initializeLlamaIndex,
-  createMongoVectorStore,
   createIndexFromDocuments,
   createIndexFromText,
   queryIndex,

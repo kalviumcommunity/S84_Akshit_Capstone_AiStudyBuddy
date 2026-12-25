@@ -9,10 +9,61 @@ function getGenAI() {
   return new GoogleGenerativeAI(apiKey);
 }
 
-// Helper function to convert image URL to base64
-const getImageFromUrl = async (imageUrl) => {
+const { URL } = require('url');
+
+// Helper function to validate URL safety against SSRF
+const isSafeUrl = (urlString) => {
   try {
-    const response = await fetch(imageUrl);
+    const parsed = new URL(urlString);
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      return false;
+    }
+    const hostname = parsed.hostname.toLowerCase();
+    
+    // Disallow localhost / loopback / private / link-local / metadata addresses
+    if (
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname === '::1' ||
+      hostname === '0.0.0.0' ||
+      hostname === '169.254.169.254' ||
+      hostname.startsWith('10.') ||
+      hostname.startsWith('192.168.') ||
+      /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname) ||
+      hostname.endsWith('.internal') ||
+      hostname.endsWith('.local')
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// Helper function to convert image URL to base64 with SSRF mitigation
+const getImageFromUrl = async (imageUrl) => {
+  if (!isSafeUrl(imageUrl)) {
+    throw new Error('Invalid or prohibited image URL destination (SSRF Protection).');
+  }
+
+  try {
+    const response = await fetch(imageUrl, {
+      timeout: 15000,
+      headers: {
+        'User-Agent': 'AI-Study-Buddy-Backend/1.0'
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch image: HTTP ${response.status}`);
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.startsWith('image/') && !contentType.includes('application/octet-stream')) {
+      throw new Error('Fetched resource is not a valid image format.');
+    }
+
     const arrayBuffer = await response.arrayBuffer();
     const base64 = Buffer.from(arrayBuffer).toString('base64');
     return base64;

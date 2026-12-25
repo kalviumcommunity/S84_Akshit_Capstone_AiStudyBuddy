@@ -359,28 +359,26 @@ router.post('/', auth, upload.single('file'), async (req, res) => {
   }
 });
 
-// Get all uploaded files from Cloudinary - protected by authentication
+// Get all uploaded files for the authenticated user - protected by authentication
 router.get('/files', auth, async (req, res) => {
   try {
-    // Get files from Cloudinary folder
-    const result = await cloudinary.search
-      .expression('folder:aistudybuddy')
-      .sort_by([['created_at', 'desc']])
-      .max_results(100)
-      .execute();
+    // Return files associated with user's notes
+    const userNotes = await Note.find({ user: req.user._id, fileUrl: { $exists: true, $ne: '' } })
+      .select('originalFileName fileUrl fileSize fileType createdAt')
+      .sort({ createdAt: -1 });
 
-    const files = result.resources.map(file => ({
-      filename: file.public_id,
-      url: file.secure_url,
-      size: file.bytes,
-      created: file.created_at,
-      resource_type: file.resource_type,
-      format: file.format
+    const files = userNotes.map(note => ({
+      filename: note.originalFileName,
+      url: note.fileUrl,
+      size: note.fileSize,
+      created: note.createdAt,
+      resource_type: note.fileType,
+      noteId: note._id
     }));
 
     res.json({ files });
   } catch (error) {
-    console.error('Error fetching files from Cloudinary:', error);
+    console.error('Error fetching user files:', error);
     res.status(500).json({
       error: 'Failed to fetch files',
       message: error.message
@@ -388,15 +386,31 @@ router.get('/files', auth, async (req, res) => {
   }
 });
 
-// Delete file from Cloudinary - protected by authentication
+// Delete file from Cloudinary - protected by authentication and scoped to user's notes
 router.delete('/:publicId', auth, async (req, res) => {
   try {
     const { publicId } = req.params;
     
+    // Check if the user owns a note associated with this publicId/file
+    const userOwnsFile = await Note.findOne({
+      user: req.user._id,
+      $or: [
+        { fileUrl: new RegExp(publicId, 'i') },
+        { originalFileName: new RegExp(publicId, 'i') }
+      ]
+    });
+
+    if (!userOwnsFile) {
+      return res.status(403).json({
+        error: 'Forbidden',
+        message: 'You are not authorized to delete this file or it does not exist.'
+      });
+    }
+
     // Delete from Cloudinary
     const result = await cloudinary.uploader.destroy(publicId);
     
-    if (result.result === 'ok') {
+    if (result.result === 'ok' || result.result === 'not found') {
       res.json({
         message: 'File deleted successfully',
         public_id: publicId

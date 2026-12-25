@@ -22,15 +22,28 @@ class Cache {
           url: process.env.REDIS_URL,
           socket: {
             tls: true,
-            rejectUnauthorized: false
+            rejectUnauthorized: false,
+            reconnectStrategy: (retries) => {
+              if (retries > 2) {
+                return false; // Stop reconnecting after 2 retries and stay on memory cache
+              }
+              return 500;
+            }
           }
         };
         
         this.client = redis.createClient(redisConfig);
         
+        let loggedError = false;
         this.client.on('error', (err) => {
-          console.log('⚠️  Redis error:', err.message);
+          if (!loggedError) {
+            console.log('⚠️  Redis unreachable, safely using in-memory cache:', err.message);
+            loggedError = true;
+          }
           this.useRedis = false;
+          try {
+            this.client.disconnect().catch(() => {});
+          } catch (_) {}
         });
         
         this.client.on('connect', () => {
@@ -43,13 +56,14 @@ class Cache {
         });
         
         this.client.connect().catch(err => {
-          console.log('⚠️  Redis connection failed, using memory cache');
-          console.log('   Error:', err.message);
+          if (!loggedError) {
+            console.log('ℹ️  Redis connection unavailable, running with fast memory cache');
+            loggedError = true;
+          }
           this.useRedis = false;
         });
       } catch (error) {
-        console.log('⚠️  Redis package not installed, using memory cache');
-        console.log('   Install with: npm install redis');
+        console.log('ℹ️  Using in-memory cache');
       }
     } else {
       console.log('ℹ️  Using in-memory cache (set REDIS_URL for Redis)');

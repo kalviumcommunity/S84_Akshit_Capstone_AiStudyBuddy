@@ -1,3 +1,7 @@
+/* ==========================================================================
+   AI Study Buddy - Main App & Dashboard Layout Styles
+   ========================================================================== */
+
 html, body {
   margin: 0;
   padding: 0;
@@ -13,143 +17,29 @@ html, body {
   height: 100%;
 }
 
-/* App.css - Custom styles for dashboard layout and themes */
-
-.dashboard-main {
-  display: flex;
-  height: 100vh;
-  background: #18181b;
-  color: #fff;
-  z-index: 10;
-  transition: background-color 0.3s ease, color 0.3s ease;
-}
-
-.light-theme .dashboard-main {
-  background: #f8f9fa;
-  color: #212529;
-}
-
-.dashboard-panel {
-  background: #23232a;
-  border-radius: 1rem;
-  box-shadow: 0 2px 16px 0 rgba(0,0,0,0.25);
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
-  transition: background-color 0.3s ease, box-shadow 0.3s ease;
-}
-
-.light-theme .dashboard-panel {
-  background: #ffffff;
-  box-shadow: 0 2px 16px 0 rgba(0,0,0,0.1);
-}
-
-.dashboard-panel h2 {
-  color: #fff;
-  font-size: 1.25rem;
-  font-weight: 600;
-  margin-bottom: 1rem;
-  transition: color 0.3s ease;
-}
-
-.light-theme .dashboard-panel h2 {
-  color: #212529;
-}
-
-@media (max-width: 900px) {
-  .dashboard-main {
-    flex-direction: column;
-  }
-  .dashboard-panel {
-    margin-bottom: 1rem;
-    padding: 1rem;
-  }
-}
-
-
-
-/* Hide scrollbars for a cleaner look */
-::-webkit-scrollbar {
-  width: 8px;
-  background: #23232a;
-  transition: background-color 0.3s ease;
-}
-.light-theme ::-webkit-scrollbar {
-  background: #f8f9fa;
-}
-::-webkit-scrollbar-thumb {
-  background: #18181b;
-  border-radius: 8px;
-  transition: background-color 0.3s ease;
-}
-.light-theme ::-webkit-scrollbar-thumb {
-  background: #dee2e6;
-}
-
-/* Main page scrollbar styling */
-.dashboard-main::-webkit-scrollbar {
-  width: 12px;
-  background: #23232a;
-}
-
-.light-theme .dashboard-main::-webkit-scrollbar {
-  background: #f8f9fa;
-}
-
-.dashboard-main::-webkit-scrollbar-thumb {
-  background: #667eea;
-  border-radius: 6px;
-  border: 2px solid #23232a;
-}
-
-.light-theme .dashboard-main::-webkit-scrollbar-thumb {
-  background: #667eea;
-  border: 2px solid #f8f9fa;
-}
-
-.dashboard-main::-webkit-scrollbar-thumb:hover {
-  background: #5a67d8;
-}
-
-.dashboard-main::-webkit-scrollbar-track {
-  background: #23232a;
-  border-radius: 6px;
-}
-
-.light-theme .dashboard-main::-webkit-scrollbar-track {
-  background: #f8f9fa;
-}
-
-/* Root app container */
 .app-root {
   min-height: 100vh;
-  background-color: #0a0a0a;
-  color: #fff;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
   display: flex;
   flex-direction: column;
-  height: 100%; /* Added height 100% */
-  transition: background-color 0.3s ease, color 0.3s ease;
+  height: 100%;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-.light-theme .app-root {
-  background-color: #ffffff;
-  color: #212529;
-}
-
-
-
-/* Dashboard layout - takes up remaining vertical space */
+/* Dashboard layout - takes up remaining vertical space below fixed 68px navbar */
 .dashboard-layout {
   flex-grow: 1;
   padding: 0;
   max-width: none;
   width: 100%;
   margin: 0;
-  margin-top: 80px;
+  margin-top: 68px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 80px);
-  transition: margin-left 0.3s ease;
+  height: calc(100vh - 68px);
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
 }
@@ -160,49 +50,59 @@ html, body {
 }
 
 .dashboard-main {
-  flex-grow: 1;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
-  overflow-x: hidden;
-  height: 100vh;
-  transition: all 0.3s ease;
+  overflow: hidden;
+  height: 100%;
+  width: 100%;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  transition: background-color 0.25s ease, color 0.25s ease;
   justify-content: flex-start;
-  align-items: center;
-  padding: 2rem;
+  align-items: stretch;
+  padding: 0;
   box-sizing: border-box;
   position: relative;
 }
 
-/* Responsive design */
+/* Generic dashboard panel */
+.dashboard-panel {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-medium);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  transition: all 0.25s ease;
+}
+
+.dashboard-panel h2 {
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+/* Responsive adjustments */
 @media (max-width: 1024px) {
-  .dashboard-layout {
-    margin-top: 70px;
-    height: calc(100vh - 70px);
-  }
-  
   .dashboard-layout.sidebar-open {
     margin-left: 0;
     width: 100%;
-  }
-  
-  .dashboard-main {
-    padding: 1rem;
   }
 }
 
-@media (max-width: 768px) {
-  .dashboard-layout {
-    margin-top: 60px;
-    height: calc(100vh - 60px);
-  }
-  
-  .dashboard-layout.sidebar-open {
-    margin-left: 0;
-    width: 100%;
-  }
-  
-  .dashboard-main {
-    padding: 0.5rem;
-  }
+/* Dedicated full-page scroll support for standard pages like Quiz and Drive */
+.standard-page-layout {
+  overflow-y: auto !important;
+  height: calc(100vh - 68px) !important;
+  display: block !important;
 }
+
+.standard-page-main {
+  overflow-y: visible !important;
+  height: auto !important;
+  min-height: 100%;
+  display: block !important;
+}
+

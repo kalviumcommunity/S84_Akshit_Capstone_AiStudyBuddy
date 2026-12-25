@@ -1,11 +1,15 @@
 const express = require('express');
 const router = express.Router();
+const auth = require('../middleware/auth');
 const { getAllSessions, getSessionById, getSessionsByUser, createSession, validateSession, deleteSession } = require('../controllers/sessionController');
 
-// GET /api/sessions - Get all sessions
+// All session routes require authentication
+router.use(auth);
+
+// GET /api/sessions - Get all sessions for the authenticated user
 router.get('/', getAllSessions);
 
-// GET /api/sessions/user/:userId - Get sessions by user ID
+// GET /api/sessions/user/:userId - Get sessions by user ID (restricted to authenticated user)
 router.get('/user/:userId', getSessionsByUser);
 
 // POST /api/sessions - Create a new session

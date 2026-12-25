@@ -1,299 +1,369 @@
+/* ==========================================================================
+   AI Study Buddy - Drive Manager Styles
+   Theme: "PENCIL & PAPER (Warm Neutral)"
+   ========================================================================== */
+
 .drive-manager {
   padding: 2rem;
-  max-width: 1200px;
+  max-width: 1080px;
   margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .drive-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
   margin-bottom: 2rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border-medium);
 }
 
 .drive-header h2 {
   margin: 0;
-  font-size: 1.8rem;
-  color: var(--text-primary, #333);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.03em;
 }
 
 .btn-add {
-  padding: 0.75rem 1.5rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  border-radius: 8px;
+  padding: 0.7rem 1.5rem;
+  background-color: var(--brand-primary);
+  color: var(--text-inverted);
+  border-radius: 12px;
   cursor: pointer;
+  font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 600;
-  transition: transform 0.2s;
+  font-size: 0.92rem;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid transparent;
 }
 
 .btn-add:hover {
-  transform: translateY(-2px);
+  background-color: var(--brand-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
 }
 
+/* Alerts */
 .alert {
-  padding: 1rem;
-  border-radius: 8px;
-  margin-bottom: 1rem;
+  padding: 0.85rem 1.25rem;
+  border-radius: 10px;
+  margin-bottom: 1.5rem;
+  font-size: 0.92rem;
+  font-weight: 500;
+  animation: slideUp 0.3s ease;
 }
 
 .alert-error {
-  background: #fee;
-  color: #c33;
-  border: 1px solid #fcc;
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
 }
 
 .alert-success {
-  background: #efe;
-  color: #3c3;
-  border: 1px solid #cfc;
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid var(--success-border);
 }
 
+/* Add Source Form */
 .add-form {
-  background: white;
-  padding: 2rem;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  background: var(--bg-secondary);
+  border: 1.5px solid var(--border-medium);
+  padding: 1.85rem 2rem;
+  border-radius: 18px;
+  box-shadow: var(--shadow-md);
   margin-bottom: 2rem;
+  animation: slideUp 0.3s ease;
 }
 
 .add-form h3 {
   margin-top: 0;
-  color: #333;
+  margin-bottom: 1.25rem;
+  color: var(--text-primary);
+  font-size: 1.3rem;
+  font-weight: 800;
 }
 
-.form-group {
-  margin-bottom: 1.5rem;
+.add-form .form-group {
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
 }
 
-.form-group label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 600;
-  color: #555;
+.add-form .form-group label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
-.form-group input {
+.add-form .form-group input {
   width: 100%;
-  padding: 0.75rem;
-  border: 2px solid #e0e0e0;
-  border-radius: 8px;
-  font-size: 1rem;
-  transition: border-color 0.3s;
+  height: 46px;
+  padding: 0 1rem;
+  background: var(--input-bg);
+  border: 1.5px solid var(--input-border);
+  border-radius: 12px;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
 }
 
-.form-group input:focus {
-  outline: none;
-  border-color: #667eea;
+.add-form .form-group input:focus {
+  border-color: var(--border-focus);
+  box-shadow: var(--input-focus-shadow);
+  background: var(--input-focus-bg);
 }
 
-.form-group small {
-  display: block;
-  margin-top: 0.5rem;
-  color: #888;
-  font-size: 0.85rem;
+.add-form .form-group small {
+  color: var(--text-muted);
+  font-size: 0.8rem;
 }
 
 .btn-submit {
-  padding: 0.75rem 2rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  border-radius: 8px;
+  padding: 0.75rem 1.85rem;
+  background-color: var(--brand-primary);
+  color: var(--text-inverted);
+  border-radius: 12px;
   cursor: pointer;
+  font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 600;
-  font-size: 1rem;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid transparent;
 }
 
 .btn-submit:hover {
-  opacity: 0.9;
+  background-color: var(--brand-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
 }
 
+/* Cards Grid */
 .drive-sources-list {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
   gap: 1.5rem;
 }
 
 .empty-state {
   text-align: center;
-  padding: 3rem;
-  background: white;
-  border-radius: 12px;
-  color: #888;
+  padding: 3.5rem 2rem;
+  background: var(--bg-secondary);
+  border: 1.5px dashed var(--border-medium);
+  border-radius: 18px;
+  color: var(--text-secondary);
+  grid-column: 1 / -1;
 }
 
 .empty-state p {
-  margin: 0.5rem 0;
+  margin: 0.4rem 0;
+  font-size: 0.95rem;
 }
 
+/* Source Card */
 .drive-source-card {
-  background: white;
-  border-radius: 12px;
+  background: var(--bg-secondary);
+  border: 1.5px solid var(--border-medium);
+  border-radius: 18px;
   padding: 1.5rem;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .drive-source-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  transform: translateY(-3px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
 }
 
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.75rem;
   margin-bottom: 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 2px solid #f0f0f0;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border-medium);
 }
 
 .card-header h3 {
   margin: 0;
-  color: #333;
-  font-size: 1.3rem;
+  color: var(--text-primary);
+  font-size: 1.15rem;
+  font-weight: 700;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .status-badge {
-  padding: 0.4rem 0.8rem;
+  padding: 0.3rem 0.65rem;
   border-radius: 20px;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  flex-shrink: 0;
 }
 
 .badge-pending {
-  background: #fff3cd;
-  color: #856404;
+  background: var(--warning-bg);
+  color: var(--warning);
+  border: 1px solid var(--warning-border);
 }
 
 .badge-syncing {
-  background: #cfe2ff;
-  color: #084298;
+  background: var(--info-bg);
+  color: var(--info);
+  border: 1px solid var(--info-border);
   animation: pulse 1.5s infinite;
 }
 
 .badge-completed {
-  background: #d1e7dd;
-  color: #0f5132;
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid var(--success-border);
 }
 
 .badge-failed {
-  background: #f8d7da;
-  color: #842029;
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
 }
 
 @keyframes pulse {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
+  50% { opacity: 0.55; }
 }
 
 .card-body {
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  flex: 1;
 }
 
 .info-row {
   display: flex;
   justify-content: space-between;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid #f5f5f5;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.88rem;
 }
 
 .info-row .label {
-  color: #666;
-  font-weight: 500;
+  color: var(--text-secondary);
+  flex-shrink: 0;
 }
 
 .info-row .value {
-  color: #333;
+  color: var(--text-primary);
   font-weight: 600;
+  text-align: right;
+  word-break: break-word;
 }
 
 .error-message {
-  margin-top: 1rem;
-  padding: 0.75rem;
-  background: #fee;
-  border-left: 4px solid #c33;
-  border-radius: 4px;
-  color: #c33;
-  font-size: 0.9rem;
+  margin-top: 0.85rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--danger-bg);
+  border-left: 3px solid var(--danger);
+  border-radius: 6px;
+  color: var(--danger);
+  font-size: 0.85rem;
 }
 
 .card-actions {
   display: flex;
-  gap: 0.75rem;
-  margin-top: 1rem;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: auto;
 }
 
 .card-actions button {
-  flex: 1;
-  padding: 0.6rem 1rem;
-  border: none;
-  border-radius: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.58rem 0.75rem;
+  border-radius: 10px;
   cursor: pointer;
+  font-size: 0.84rem;
   font-weight: 600;
-  transition: opacity 0.2s;
-}
-
-.card-actions button:hover:not(:disabled) {
-  opacity: 0.8;
-}
-
-.card-actions button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
 .btn-sync {
-  background: #667eea;
-  color: white;
+  background: var(--brand-primary);
+  color: var(--text-inverted);
+}
+
+.btn-sync:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-sync:hover:not(:disabled) {
+  opacity: 0.9;
+  transform: translateY(-1px);
 }
 
 .btn-toggle {
-  background: #48bb78;
-  color: white;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-medium);
+  color: var(--text-primary);
+}
+
+.btn-toggle:hover {
+  background: var(--bg-secondary);
 }
 
 .btn-delete {
-  background: #f56565;
-  color: white;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger);
+}
+
+.btn-delete:hover {
+  background: var(--danger);
+  color: #ffffff;
 }
 
 .loading {
   text-align: center;
   padding: 3rem;
-  font-size: 1.2rem;
-  color: #888;
+  font-size: 1.1rem;
+  color: var(--text-muted);
 }
 
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
+@media (max-width: 600px) {
   .drive-manager {
-    color: #e0e0e0;
+    padding: 1.25rem 1rem;
   }
 
-  .drive-header h2,
-  .card-header h3,
-  .info-row .value {
-    color: #e0e0e0;
-  }
-
-  .add-form,
-  .drive-source-card {
-    background: #2d2d2d;
-  }
-
-  .form-group input {
-    background: #3d3d3d;
-    color: #e0e0e0;
-    border-color: #4d4d4d;
-  }
-
-  .info-row {
-    border-bottom-color: #3d3d3d;
-  }
-
-  .card-header {
-    border-bottom-color: #3d3d3d;
+  .drive-header h2 {
+    font-size: 1.45rem;
   }
 }

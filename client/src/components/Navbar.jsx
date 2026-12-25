@@ -1,6 +1,19 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { FaHome, FaBook, FaHistory, FaUser, FaSignOutAlt, FaArrowLeft, FaBars } from 'react-icons/fa';
+import { 
+  FaHome, 
+  FaBook, 
+  FaHistory, 
+  FaUser, 
+  FaSignOutAlt, 
+  FaArrowLeft, 
+  FaBars,
+  FaGraduationCap,
+  FaGoogleDrive,
+  FaChevronDown,
+  FaBrain,
+  FaLayerGroup
+} from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
 import ThemeToggle from './ThemeToggle';
 import './Navbar.css';
@@ -22,12 +35,15 @@ function Navbar({ onSidebarToggle, showBackButton = true }) {
 
   const navItems = [
     { path: '/', icon: <FaHome />, label: 'Home' },
-    { path: '/study', icon: <FaBook />, label: 'Study' },
-    { path: '/history', icon: <FaHistory />, label: 'History' },
+    { path: '/chat', icon: <FaBook />, label: 'Study Chat' },
+    { path: '/quiz', icon: <FaBrain />, label: 'Quiz Me' },
+    { path: '/flashcards', icon: <FaLayerGroup />, label: 'Flashcards' },
+    { path: '/drive', icon: <FaGoogleDrive />, label: 'Cloud Drive' },
   ];
 
   const handleLogout = () => {
     logout();
+    navigate('/login');
   };
 
   // Close profile menu when clicking outside
@@ -49,7 +65,8 @@ function Navbar({ onSidebarToggle, showBackButton = true }) {
       <div className="navbar-left">
         {onSidebarToggle ? (
           <button 
-            className="nav-icon sidebar-toggle-btn" 
+            type="button"
+            className="nav-control-btn sidebar-toggle-btn" 
             onClick={onSidebarToggle}
             title="Toggle Sidebar"
           >
@@ -57,23 +74,32 @@ function Navbar({ onSidebarToggle, showBackButton = true }) {
           </button>
         ) : showBackButton && (
           <button 
-            className="nav-icon back-button" 
+            type="button"
+            className="nav-control-btn back-button" 
             onClick={handleBackClick}
             title="Go Back"
           >
             <FaArrowLeft />
           </button>
         )}
-        <h1 className="navbar-title" onClick={handleLogoClick} style={{ cursor: 'pointer' }}>AI Study Buddy</h1>
-        <div className="nav-icons">
+
+        <div className="navbar-brand" onClick={handleLogoClick}>
+          <span className="app-logo-badge">
+            <FaGraduationCap />
+          </span>
+          <span className="navbar-title">AI Study Buddy</span>
+        </div>
+
+        <div className="nav-links">
           {navItems.map((item) => (
             <Link
               key={item.path}
               to={item.path}
-              className={`nav-icon ${location.pathname === item.path ? 'active' : ''}`}
+              className={`nav-link-item ${location.pathname === item.path ? 'active' : ''}`}
               title={item.label}
             >
-              {item.icon}
+              <span className="nav-link-icon">{item.icon}</span>
+              <span className="nav-link-label">{item.label}</span>
             </Link>
           ))}
         </div>
@@ -81,32 +107,60 @@ function Navbar({ onSidebarToggle, showBackButton = true }) {
 
       <div className="navbar-right">
         <ThemeToggle />
+
         <div className="profile-container" ref={profileMenuRef}>
           <button 
-            className="nav-icon profile-icon" 
+            type="button"
+            className="profile-btn" 
             onClick={() => setShowProfileMenu(!showProfileMenu)}
-            title="Profile"
+            title="User Account"
           >
-            <FaUser />
+            <div className="profile-btn-avatar">
+              {user?.username ? user.username.charAt(0).toUpperCase() : <FaUser />}
+            </div>
+            {user?.username && (
+              <span className="profile-btn-name">{user.username}</span>
+            )}
+            <FaChevronDown className="profile-chevron" />
           </button>
           
           {showProfileMenu && (
             <div className="profile-dropdown">
-              <div className="profile-header">
-                <div className="profile-avatar">
-                  {user?.username?.charAt(0).toUpperCase()}
+              <div className="profile-dropdown-header">
+                <div className="profile-dropdown-avatar">
+                  {user?.username ? user.username.charAt(0).toUpperCase() : 'U'}
                 </div>
-                <div className="profile-info">
-                  <h3>{user?.username}</h3>
-                  <p>{user?.email}</p>
+                <div className="profile-dropdown-info">
+                  <h4>{user?.username || 'Guest Student'}</h4>
+                  <p>{user?.email || 'Logged in'}</p>
                 </div>
               </div>
-              <div className="profile-menu-items">
-                <Link to="/profile" className="profile-menu-item">
-                  View Profile
+
+              <div className="profile-dropdown-items">
+                <Link 
+                  to="/drive" 
+                  className="profile-dropdown-item"
+                  onClick={() => setShowProfileMenu(false)}
+                >
+                  <FaGoogleDrive />
+                  <span>Google Drive Sources</span>
                 </Link>
-                <button className="profile-menu-item" onClick={handleLogout}>
-                  Logout
+                <Link 
+                  to="/chat" 
+                  className="profile-dropdown-item"
+                  onClick={() => setShowProfileMenu(false)}
+                >
+                  <FaBook />
+                  <span>Current Workspace</span>
+                </Link>
+                <div className="dropdown-divider" />
+                <button 
+                  type="button"
+                  className="profile-dropdown-item logout" 
+                  onClick={handleLogout}
+                >
+                  <FaSignOutAlt />
+                  <span>Log Out</span>
                 </button>
               </div>
             </div>
@@ -117,4 +171,4 @@ function Navbar({ onSidebarToggle, showBackButton = true }) {
   );
 }
 
-export default Navbar; 
+export default Navbar;

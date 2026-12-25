@@ -2,6 +2,8 @@ const express = require('express');
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 const path = require('path');
 const cron = require('node-cron');
 
@@ -27,8 +29,49 @@ mongoose.connect(MONGO_URI)
   .catch(err => {
     console.error('Could not connect to MongoDB:', err);
     console.log('Server will continue running without MongoDB connection...');
-    // Don't exit the process, allow server to run for testing
   });
+
+// 1. Security HTTP Headers (Helmet)
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
+
+// 2. Global Rate Limiter (Protection against DoS / brute-force)
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 300, // Limit each IP to 300 requests per windowMs
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too Many Requests',
+    message: 'Too many requests from this IP, please try again after 15 minutes.'
+  }
+});
+app.use(globalLimiter);
+
+// 3. Strict Auth Rate Limiter (Brute-force protection for login/register)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20, // 20 attempts per 15 minutes
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too Many Requests',
+    message: 'Too many authentication attempts. Please try again later.'
+  }
+});
+
+// 4. AI & Chat Rate Limiter (Denial of Wallet / Quota exhaustion protection)
+const aiLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 30, // 30 requests per minute
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too Many Requests',
+    message: 'AI request limit reached. Please slow down and try again in a minute.'
+  }
+});
 
 // CORS configuration
 const corsOptions = {
@@ -44,8 +87,8 @@ const corsOptions = {
 };
 
 // Middleware
-app.use(express.json());
-app.use(cors(corsOptions)); // <-- Handles all CORS including OPTIONS preflight
+app.use(express.json({ limit: '10mb' }));
+app.use(cors(corsOptions)); // Handles CORS and OPTIONS preflight
 
 // Import routes
 const uploadRoutes = require('./routes/upload');
@@ -71,27 +114,32 @@ app.get('/', (req, res) => {
       videos: '/api/videos',
       upload: '/api/upload',
       chat: '/api/chat',
-      ai: '/api/ai'
+      ai: '/api/ai',
+      put: '/api/put'
     }
   });
 });
 
-// API routes
+// API routes with dedicated rate limiters
+app.use('/api/users/login', authLimiter);
+app.use('/api/users/register', authLimiter);
 app.use('/api/users', userRoutes);
 app.use('/api/sessions', sessionRoutes);
 app.use('/api/notes', noteRoutes);
 app.use('/api/videos', videoRoutes);
+app.use('/api/put', putRoutes);
 app.use('/api/upload', uploadRoutes);
-app.use('/api/chat', chatRoutes);  // Mount at /api/chat
-app.use('/api/ai', aiRoutes);
+app.use('/api/chat', aiLimiter, chatRoutes);
+app.use('/api/ai', aiLimiter, aiRoutes);
 app.use('/api/drive', driveRoutes);
 
-// Error handling middleware
+// Error handling middleware (Sanitized for production)
 app.use((err, req, res, next) => {
-  console.error('Error:', err);
-  res.status(500).json({
-    error: 'Something went wrong!',
-    message: err.message || 'An unexpected error occurred'
+  console.error('Server error:', err);
+  const isProduction = process.env.NODE_ENV === 'production';
+  res.status(err.status || 500).json({
+    error: 'Internal Server Error',
+    message: isProduction ? 'An unexpected error occurred.' : (err.message || 'An unexpected error occurred')
   });
 });
 
@@ -113,6 +161,7 @@ app.listen(PORT, () => {
   console.log('- /api/sessions');
   console.log('- /api/notes');
   console.log('- /api/videos');
+  console.log('- /api/put');
   console.log('- /api/upload');
   console.log('- /api/chat');
   console.log('- /api/ai');
@@ -127,7 +176,6 @@ function initializeDriveSync() {
   const driveSyncService = require('./services/driveSyncService');
   
   // Run sync every hour (at minute 0)
-  // Cron format: minute hour day month weekday
   cron.schedule('0 * * * *', async () => {
     console.log('Running scheduled Drive sync...');
     try {

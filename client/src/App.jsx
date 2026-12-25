@@ -10,6 +10,8 @@ import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import Chat from './components/Chat';
 import DriveManager from './components/DriveManager';
+import Quiz from './components/Quiz';
+import Flashcards from './components/Flashcards';
 import LoadingScreen from './components/LoadingScreen';
 import './App.css';
 
@@ -22,8 +24,17 @@ function DashboardLayout() {
   };
 
   const handleNewChat = () => {
-    // Reset chat or navigate to new chat
-    window.location.reload(); // Simple approach for now
+    // Reset chat session storage for fresh session
+    try {
+      Object.keys(sessionStorage).forEach(key => {
+        if (key.startsWith('studybuddy_')) {
+          sessionStorage.removeItem(key);
+        }
+      });
+    } catch (e) {
+      console.warn('Error clearing session:', e);
+    }
+    window.location.reload();
   };
 
   // Close sidebar with Escape key
@@ -57,13 +68,13 @@ function DashboardLayout() {
   );
 }
 
-// Component for other pages that need back button
+// Component for other pages that need back button and full scrolling
 function StandardLayout({ children }) {
   return (
     <div className="app-root">
       <Navbar showBackButton={true} />
-      <div className="dashboard-layout">
-        <main className="dashboard-main">
+      <div className="dashboard-layout standard-page-layout">
+        <main className="dashboard-main standard-page-main">
           {children}
         </main>
       </div>
@@ -75,10 +86,10 @@ function AppContent() {
   const [isFrontendLoading, setIsFrontendLoading] = useState(true);
 
   useEffect(() => {
-    // Simulate frontend loading time
+    // Fast graceful startup transition
     const timer = setTimeout(() => {
       setIsFrontendLoading(false);
-    }, 3000); // Show loading screen for 3 seconds
+    }, 600); // Snappy, elegant initial load
 
     return () => clearTimeout(timer);
   }, []);
@@ -126,6 +137,26 @@ function AppContent() {
           <ProtectedRoute>
             <StandardLayout>
               <DriveManager />
+            </StandardLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/quiz"
+        element={
+          <ProtectedRoute>
+            <StandardLayout>
+              <Quiz />
+            </StandardLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/flashcards"
+        element={
+          <ProtectedRoute>
+            <StandardLayout>
+              <Flashcards />
             </StandardLayout>
           </ProtectedRoute>
         }

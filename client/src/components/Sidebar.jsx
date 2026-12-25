@@ -1,12 +1,25 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { FaBars, FaEdit, FaGem, FaChevronRight, FaComments, FaPlus, FaGoogleDrive } from 'react-icons/fa';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { 
+  FaTimes, 
+  FaPlus, 
+  FaChevronRight, 
+  FaComments, 
+  FaGoogleDrive, 
+  FaFileAlt, 
+  FaYoutube, 
+  FaBrain,
+  FaLayerGroup,
+  FaGraduationCap,
+  FaShieldAlt
+} from 'react-icons/fa';
 import './Sidebar.css';
 
 function Sidebar({ isOpen, onToggle, onNewChat }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [expandedSections, setExpandedSections] = useState({
-    myStuff: false,
+    myStuff: true,
     chats: true
   });
 
@@ -18,8 +31,7 @@ function Sidebar({ isOpen, onToggle, onNewChat }) {
   };
 
   const handleNewChat = () => {
-    onNewChat();
-    // Close sidebar on mobile after action
+    if (onNewChat) onNewChat();
     if (window.innerWidth <= 768) {
       onToggle();
     }
@@ -27,86 +39,153 @@ function Sidebar({ isOpen, onToggle, onNewChat }) {
 
   return (
     <>
-      {/* Overlay for mobile */}
+      {/* Mobile Drawer Overlay */}
       {isOpen && <div className="sidebar-overlay" onClick={onToggle} />}
       
-      <div className={`sidebar ${isOpen ? 'open' : ''}`}>
+      <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
         {/* Header */}
         <div className="sidebar-header">
-          <button className="sidebar-toggle" onClick={onToggle}>
-            <FaBars />
-          </button>
-        </div>
-
-        {/* New Chat */}
-        <div className="sidebar-section">
-          <button className="sidebar-item new-chat" onClick={handleNewChat}>
-            <FaEdit className="sidebar-icon" />
-            <span>New chat</span>
-          </button>
-        </div>
-
-        {/* My Stuff */}
-        <div className="sidebar-section">
-          <button 
-            className="sidebar-item expandable"
-            onClick={() => toggleSection('myStuff')}
-          >
-            <span className="sidebar-item-content">
-              <span>My stuff</span>
-              <FaChevronRight 
-                className={`expand-icon ${expandedSections.myStuff ? 'expanded' : ''}`} 
-              />
+          <div className="sidebar-brand">
+            <span className="app-logo-badge small">
+              <FaGraduationCap />
             </span>
+            <span className="sidebar-brand-title">Study Companion</span>
+          </div>
+          <button 
+            type="button" 
+            className="sidebar-close-btn" 
+            onClick={onToggle}
+            title="Close Drawer"
+          >
+            <FaTimes />
           </button>
-          
-          {expandedSections.myStuff && (
-            <div className="sidebar-subsection">
-              <button 
-                className="sidebar-subitem"
-                onClick={() => {
-                  navigate('/drive');
-                  if (window.innerWidth <= 768) onToggle();
-                }}
-              >
-                <FaGoogleDrive style={{ marginRight: '8px' }} />
-                <span>Google Drive Sources</span>
-              </button>
-              <button className="sidebar-subitem">
-                <span>Uploaded Files</span>
-              </button>
-              <button className="sidebar-subitem">
-                <span>YouTube Videos</span>
-              </button>
-              <button className="sidebar-subitem">
-                <span>Study Sessions</span>
-              </button>
-            </div>
-          )}
         </div>
 
-        {/* Chats */}
-        <div className="sidebar-section">
-          <div className="sidebar-section-header">
-            <h3>Chats</h3>
-          </div>
-          
-          <div className="chat-list">
-            <button className="sidebar-item chat-item">
-              <FaComments className="sidebar-icon" />
-              <span>Current Session</span>
+        {/* New Chat Primary Action */}
+        <div className="sidebar-section action-section">
+          <button 
+            type="button" 
+            className="sidebar-new-chat-btn" 
+            onClick={handleNewChat}
+          >
+            <FaPlus className="new-chat-icon" />
+            <span>New Study Session</span>
+            <span className="shortcut-badge">Alt+N</span>
+          </button>
+        </div>
+
+        {/* Scrollable Navigation Body */}
+        <div className="sidebar-scrollable-body">
+          {/* Knowledge Sources Section */}
+          <div className="sidebar-section">
+            <button 
+              type="button"
+              className="sidebar-section-header-btn"
+              onClick={() => toggleSection('myStuff')}
+            >
+              <span className="section-title-text">KNOWLEDGE SOURCES</span>
+              <FaChevronRight className={`expand-chevron ${expandedSections.myStuff ? 'expanded' : ''}`} />
             </button>
-            {/* Add more chat history items here */}
+            
+            {expandedSections.myStuff && (
+              <div className="sidebar-items-group">
+                <button 
+                  type="button"
+                  className={`sidebar-nav-item ${location.pathname === '/drive' ? 'active' : ''}`}
+                  onClick={() => {
+                    navigate('/drive');
+                    if (window.innerWidth <= 768) onToggle();
+                  }}
+                >
+                  <span className="item-icon drive-icon"><FaGoogleDrive /></span>
+                  <span className="item-label">Google Drive Cloud</span>
+                  <span className="item-tag">Sync</span>
+                </button>
+
+                <button 
+                  type="button"
+                  className="sidebar-nav-item"
+                  onClick={() => {
+                    navigate('/chat');
+                    if (window.innerWidth <= 768) onToggle();
+                  }}
+                >
+                  <span className="item-icon file-icon"><FaFileAlt /></span>
+                  <span className="item-label">Document RAG Notes</span>
+                </button>
+
+                <button 
+                  type="button"
+                  className={`sidebar-nav-item ${location.pathname === '/quiz' ? 'active' : ''}`}
+                  onClick={() => {
+                    navigate('/quiz');
+                    if (window.innerWidth <= 768) onToggle();
+                  }}
+                >
+                  <span className="item-icon quiz-icon" style={{ color: 'var(--brand-primary)' }}><FaBrain /></span>
+                  <span className="item-label">Quiz & Active Recall</span>
+                  <span className="item-tag" style={{ background: 'var(--brand-gradient)', color: 'var(--text-inverted)' }}>New</span>
+                </button>
+
+                <button 
+                  type="button"
+                  className={`sidebar-nav-item ${location.pathname === '/flashcards' ? 'active' : ''}`}
+                  onClick={() => {
+                    navigate('/flashcards');
+                    if (window.innerWidth <= 768) onToggle();
+                  }}
+                >
+                  <span className="item-icon" style={{ color: 'var(--brand-primary)' }}><FaLayerGroup /></span>
+                  <span className="item-label">Virtual Flashcards</span>
+                  <span className="item-tag" style={{ background: 'var(--brand-gradient)', color: 'var(--text-inverted)' }}>Deck</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Chat History Section */}
+          <div className="sidebar-section">
+            <button 
+              type="button"
+              className="sidebar-section-header-btn"
+              onClick={() => toggleSection('chats')}
+            >
+              <span className="section-title-text">ACTIVE WORKSPACE</span>
+              <FaChevronRight className={`expand-chevron ${expandedSections.chats ? 'expanded' : ''}`} />
+            </button>
+            
+            {expandedSections.chats && (
+              <div className="sidebar-items-group">
+                <button 
+                  type="button" 
+                  className="sidebar-nav-item active-session-item"
+                  onClick={() => {
+                    navigate('/chat');
+                    if (window.innerWidth <= 768) onToggle();
+                  }}
+                >
+                  <span className="active-dot-indicator" />
+                  <span className="item-icon chat-icon"><FaComments /></span>
+                  <div className="item-meta">
+                    <span className="item-title">Current Study Session</span>
+                    <span className="item-subtitle">Live RAG Active</span>
+                  </div>
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Bottom Section */}
-        <div className="sidebar-bottom">
-          <div className="feature-notice">
-            <p>Personal Intelligence Feature Required</p>
+        {/* Bottom Status / Features Badge */}
+        <div className="sidebar-footer">
+          <div className="sidebar-status-card">
+            <div className="status-card-header">
+              <span className="status-badge-live">● Vector Engine Live</span>
+            </div>
+            <p className="status-card-desc">Grounded semantic search & local index ready.</p>
           </div>
         </div>
-      </div>
+      </aside>
     </>
   );
 }

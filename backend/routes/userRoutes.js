@@ -4,13 +4,14 @@ const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 const auth = require('../middleware/auth');
 
-// GET /api/users - Get all users
-router.get('/', async (req, res) => {
+// GET /api/users - Get users (restricted to authenticated users)
+router.get('/', auth, async (req, res) => {
   try {
     const users = await User.find({}, {
-      password: 0,  // Exclude password from the response
-      googleId: 0   // Exclude googleId from the response
-    }).sort({ createdAt: -1 }); // Sort by newest first
+      password: 0,
+      googleId: 0,
+      email: 0 // Protect user email privacy from other non-admin users
+    }).sort({ createdAt: -1 });
 
     res.status(200).json({
       message: 'Users retrieved successfully',

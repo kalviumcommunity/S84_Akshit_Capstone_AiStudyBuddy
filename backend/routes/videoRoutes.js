@@ -1,15 +1,19 @@
 const express = require('express');
 const router = express.Router();
+const auth = require('../middleware/auth');
 const { getAllVideos, getVideoById, getVideosByUser, createVideo, validateVideo, deleteVideo, getLatestVideo, getYoutubeTranscript } = require('../controllers/videoController');
 const { updateVideo, validateVideoUpdate } = require('../controllers/putController');
 
-// GET /api/videos - Get all videos
+// All video routes require authentication
+router.use(auth);
+
+// GET /api/videos - Get all videos for authenticated user
 router.get('/', getAllVideos);
 
-// GET /api/videos/user/:userId - Get videos by user ID
+// GET /api/videos/user/:userId - Get videos by user ID (restricted to authenticated user)
 router.get('/user/:userId', getVideosByUser);
 
-// GET /api/videos/latest - Get the latest video
+// GET /api/videos/latest - Get the latest video for authenticated user
 router.get('/latest', getLatestVideo);
 
 // GET /api/videos/:id - Get a specific video by ID
