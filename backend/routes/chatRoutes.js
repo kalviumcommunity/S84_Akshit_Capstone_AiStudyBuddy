@@ -1,6 +1,5 @@
 const express = require('express');
-// Use regular chat controller (more stable)
-const { chatWithAI, chatWithContext, submitFeedback } = require('../controllers/chatController');
+const { chatWithAI, chatWithContext, submitFeedback, generateQuiz, generateFlashcards } = require('../controllers/chatControllerLlamaIndex');
 const auth = require('../middleware/auth');
 
 const router = express.Router();
@@ -13,5 +12,11 @@ router.post('/context', auth, chatWithContext);
 
 // Submit feedback for RAG responses
 router.post('/feedback', auth, submitFeedback);
+
+// Generate structured quiz
+router.post('/quiz', auth, generateQuiz);
+
+// Generate structured flashcards
+router.post('/flashcards', auth, generateFlashcards);
 
 module.exports = router;

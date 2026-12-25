@@ -47,17 +47,21 @@ const updateNote = async (req, res) => {
     }
     
     // Extract only allowed fields from the request body
-    const { title, content, tags } = updateData;
-    const sanitizedData = { title, content, tags };
+    const { title, content, tags, isPublic } = updateData;
+    const sanitizedData = {};
+    if (title !== undefined) sanitizedData.title = title;
+    if (content !== undefined) sanitizedData.content = content;
+    if (tags !== undefined) sanitizedData.tags = tags;
+    if (isPublic !== undefined) sanitizedData.isPublic = isPublic;
     
-    const updatedNote = await Note.findByIdAndUpdate(
-      id, 
+    const updatedNote = await Note.findOneAndUpdate(
+      { _id: id, user: req.user._id }, 
       sanitizedData, 
       { new: true, runValidators: true }
     );
     
     if (!updatedNote) {
-      return res.status(404).json({ message: 'Note not found' });
+      return res.status(404).json({ message: 'Note not found or unauthorized to update' });
     }
     
     res.status(200).json(updatedNote);
@@ -92,14 +96,14 @@ const updateSession = async (req, res) => {
     if (content) sanitizedData.content = content;
     if (summary) sanitizedData.summary = summary;
     
-    const updatedSession = await Session.findByIdAndUpdate(
-      id, 
+    const updatedSession = await Session.findOneAndUpdate(
+      { _id: id, user: req.user._id }, 
       sanitizedData, 
       { new: true, runValidators: true }
     );
     
     if (!updatedSession) {
-      return res.status(404).json({ message: 'Session not found' });
+      return res.status(404).json({ message: 'Session not found or unauthorized to update' });
     }
     
     res.status(200).json(updatedSession);
@@ -136,14 +140,14 @@ const updateVideo = async (req, res) => {
     if (duration) sanitizedData.duration = duration;
     if (isPublic !== undefined) sanitizedData.isPublic = isPublic;
     
-    const updatedVideo = await Video.findByIdAndUpdate(
-      id, 
+    const updatedVideo = await Video.findOneAndUpdate(
+      { _id: id, user: req.user._id }, 
       sanitizedData, 
       { new: true, runValidators: true }
     );
     
     if (!updatedVideo) {
-      return res.status(404).json({ message: 'Video not found' });
+      return res.status(404).json({ message: 'Video not found or unauthorized to update' });
     }
     
     res.status(200).json(updatedVideo);

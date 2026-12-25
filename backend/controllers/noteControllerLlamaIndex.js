@@ -9,7 +9,6 @@ initializeLlamaIndex();
 
 // Validation middleware for creating a note
 const validateNote = [
-  body('user').notEmpty().withMessage('User ID is required'),
   body('title').notEmpty().withMessage('Title is required'),
   body('content').notEmpty().withMessage('Content is required'),
   body('fileType').notEmpty().isIn(['pdf', 'text']).withMessage('File type must be pdf or text'),
@@ -18,10 +17,10 @@ const validateNote = [
   body('fileSize').notEmpty().isNumeric().withMessage('File size is required and must be a number'),
 ];
 
-// Get all notes
+// Get all notes for the authenticated user
 const getAllNotes = async (req, res) => {
   try {
-    const notes = await Note.find().sort({ createdAt: -1 });
+    const notes = await Note.find({ user: req.user._id }).sort({ createdAt: -1 });
     res.status(200).json(notes);
   } catch (error) {
     console.error('Error fetching notes:', error);
@@ -32,12 +31,15 @@ const getAllNotes = async (req, res) => {
   }
 };
 
-// Get note by ID
+// Get note by ID (scoped to owner or public)
 const getNoteById = async (req, res) => {
   try {
-    const note = await Note.findById(req.params.id);
+    const note = await Note.findOne({
+      _id: req.params.id,
+      $or: [{ user: req.user._id }, { isPublic: true }]
+    });
     if (!note) {
-      return res.status(404).json({ message: 'Note not found' });
+      return res.status(404).json({ message: 'Note not found or unauthorized' });
     }
     res.status(200).json(note);
   } catch (error) {
@@ -49,10 +51,13 @@ const getNoteById = async (req, res) => {
   }
 };
 
-// Get notes by user ID
+// Get notes by user ID (ensuring requester is the owner)
 const getNotesByUser = async (req, res) => {
   try {
-    const notes = await Note.find({ user: req.params.userId }).sort({ createdAt: -1 });
+    if (req.params.userId !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Unauthorized to view notes of another user' });
+    }
+    const notes = await Note.find({ user: req.user._id }).sort({ createdAt: -1 });
     res.status(200).json(notes);
   } catch (error) {
     console.error('Error fetching user notes:', error);
@@ -63,7 +68,7 @@ const getNotesByUser = async (req, res) => {
   }
 };
 
-// Create a new note with LlamaIndex
+// Create a new note with LlamaIndex (scoped to authenticated user)
 const createNote = async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -71,14 +76,11 @@ const createNote = async (req, res) => {
   }
 
   try {
-    const { user, title, content, fileType, fileUrl, originalFileName, fileSize, summary, tags, isPublic } = req.body;
-    
-    if (!user.match(/^[0-9a-fA-F]{24}$/)) {
-      return res.status(400).json({ message: 'Invalid user ID format' });
-    }
+    const { title, content, fileType, fileUrl, originalFileName, fileSize, summary, tags, isPublic } = req.body;
+    const userId = req.user._id;
     
     const noteData = {
-      user,
+      user: userId,
       title,
       content,
       fileType,
@@ -108,7 +110,7 @@ const createNote = async (req, res) => {
     // Process with LlamaIndex asynchronously (don't block response)
     setImmediate(async () => {
       try {
-        await processNoteWithLlamaIndex(newNote._id, user, content, title);
+        await processNoteWithLlamaIndex(newNote._id, userId, content, title);
       } catch (error) {
         console.error('❌ Background LlamaIndex processing failed:', error.message);
         console.error('   Note ID:', newNote._id);
@@ -187,7 +189,7 @@ async function processNoteWithLlamaIndex(noteId, userId, content, title) {
   }
 }
 
-// Delete a note
+// Delete a note (scoped to owner)
 const deleteNote = async (req, res) => {
   try {
     const { id } = req.params;
@@ -196,16 +198,15 @@ const deleteNote = async (req, res) => {
       return res.status(400).json({ message: 'Invalid note ID format' });
     }
     
-    const deletedNote = await Note.findByIdAndDelete(id);
+    const deletedNote = await Note.findOneAndDelete({ _id: id, user: req.user._id });
     
     if (!deletedNote) {
-      return res.status(404).json({ message: 'Note not found' });
+      return res.status(404).json({ message: 'Note not found or unauthorized to delete' });
     }
     
     // LlamaIndex vectors are stored in MongoDB with noteId in metadata
     // They will be filtered out during queries
-    // Optional: Implement cleanup of vector store entries
-    console.log(`✅ Note ${id} deleted (vector store entries remain but won't be queried)`);
+    console.log(`✅ Note ${id} deleted by user ${req.user._id}`);
     
     res.status(200).json({ 
       message: 'Note deleted successfully', 

@@ -13,9 +13,6 @@ function getGenAI() {
 
 // Validation middleware for creating a video
 const validateVideo = [
-  body('user')
-    .isMongoId().withMessage('Invalid user ID format')
-    .notEmpty().withMessage('User ID is required'),
   body('title').notEmpty().withMessage('Title is required'),
   body('youtubeUrl')
     .isURL().withMessage('Valid URL is required')
@@ -24,7 +21,7 @@ const validateVideo = [
   body('thumbnailUrl').notEmpty().withMessage('Thumbnail URL is required'),
 ];
 
-// Create a new video
+// Create a new video (scoped to authenticated user)
 const createVideo = async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -36,7 +33,8 @@ const createVideo = async (req, res) => {
       });
     }
 
-    const { user, title, youtubeUrl, thumbnailUrl, channelTitle, duration, summary, tags } = req.body;
+    const { title, youtubeUrl, thumbnailUrl, channelTitle, duration, summary, tags } = req.body;
+    const userId = req.user._id;
     
     const videoIdMatch = youtubeUrl.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/);
     if (!videoIdMatch) {
@@ -48,7 +46,7 @@ const createVideo = async (req, res) => {
     const videoId = videoIdMatch[1];
 
     const newVideo = await Video.create({
-      user,
+      user: userId,
       title,
       youtubeUrl,
       videoId,
@@ -70,10 +68,10 @@ const createVideo = async (req, res) => {
 
     if (error.code === 11000 && error.keyValue?.videoId) {
       try {
-        const existingVideo = await Video.findOne({ videoId: error.keyValue.videoId });
+        const existingVideo = await Video.findOne({ videoId: error.keyValue.videoId, user: req.user._id });
         return res.status(409).json({
           status: 'conflict',
-          message: 'This YouTube video has already been added',
+          message: 'This YouTube video has already been added to your account',
           existingVideo
         });
       } catch (findError) {
@@ -100,10 +98,10 @@ const createVideo = async (req, res) => {
   }
 };
 
-// Get all videos
+// Get all videos for authenticated user
 const getAllVideos = async (req, res) => {
   try {
-    const videos = await Video.find().sort({ createdAt: -1 });
+    const videos = await Video.find({ user: req.user._id }).sort({ createdAt: -1 });
     res.status(200).json(videos);
   } catch (error) {
     console.error('Error fetching videos:', error);
@@ -114,12 +112,15 @@ const getAllVideos = async (req, res) => {
   }
 };
 
-// Get video by ID
+// Get video by ID (scoped to owner or public)
 const getVideoById = async (req, res) => {
   try {
-    const video = await Video.findById(req.params.id);
+    const video = await Video.findOne({
+      _id: req.params.id,
+      $or: [{ user: req.user._id }, { isPublic: true }]
+    });
     if (!video) {
-      return res.status(404).json({ message: 'Video not found' });
+      return res.status(404).json({ message: 'Video not found or unauthorized' });
     }
     res.status(200).json(video);
   } catch (error) {
@@ -131,10 +132,13 @@ const getVideoById = async (req, res) => {
   }
 };
 
-// Get videos by user ID
+// Get videos by user ID (restricted to authenticated user)
 const getVideosByUser = async (req, res) => {
   try {
-    const videos = await Video.find({ user: req.params.userId }).sort({ createdAt: -1 });
+    if (req.params.userId !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Unauthorized to view videos of another user' });
+    }
+    const videos = await Video.find({ user: req.user._id }).sort({ createdAt: -1 });
     res.status(200).json(videos);
   } catch (error) {
     console.error('Error fetching user videos:', error);
@@ -145,7 +149,7 @@ const getVideosByUser = async (req, res) => {
   }
 };
 
-// Delete a video
+// Delete a video (scoped to owner)
 const deleteVideo = async (req, res) => {
   try {
     const { id } = req.params;
@@ -154,10 +158,10 @@ const deleteVideo = async (req, res) => {
       return res.status(400).json({ message: 'Invalid video ID format' });
     }
     
-    const deletedVideo = await Video.findByIdAndDelete(id);
+    const deletedVideo = await Video.findOneAndDelete({ _id: id, user: req.user._id });
     
     if (!deletedVideo) {
-      return res.status(404).json({ message: 'Video not found' });
+      return res.status(404).json({ message: 'Video not found or unauthorized to delete' });
     }
     
     res.status(200).json({ message: 'Video deleted successfully', deletedVideo });
@@ -170,10 +174,10 @@ const deleteVideo = async (req, res) => {
   }
 };
 
-// Get the latest video
+// Get the latest video for authenticated user
 const getLatestVideo = async (req, res) => {
   try {
-    const latestVideo = await Video.findOne()
+    const latestVideo = await Video.findOne({ user: req.user._id })
       .sort({ createdAt: -1 })
       .limit(1);
 
@@ -201,7 +205,7 @@ const getLatestVideo = async (req, res) => {
 // Extract YouTube transcript using youtube-transcript-plus (WORKING!)
 const getYoutubeTranscript = async (req, res) => {
   try {
-    const { youtubeUrl, action, userId } = req.body;
+    const { youtubeUrl, action } = req.body;
 
     if (!youtubeUrl) {
       return res.status(400).json({
@@ -317,6 +321,7 @@ Provide a clear, organized summary:`;
 
     // Save transcript as note for RAG
     let noteId = null;
+    const userId = req.user ? req.user._id : null;
     if (userId && (action === 'summary' || !action)) {
       try {
         console.log('Saving to RAG system...');

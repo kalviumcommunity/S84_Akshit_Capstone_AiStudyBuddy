@@ -12,13 +12,13 @@ export const useTheme = () => {
 
 export const ThemeProvider = ({ children }) => {
   const [isDarkMode, setIsDarkMode] = useState(() => {
-    // Check localStorage first, then default to true (dark mode)
+    // Check localStorage first, then default to false (Pencil & Paper Warm Neutral mode)
     const savedTheme = localStorage.getItem('theme');
     if (savedTheme) {
       return savedTheme === 'dark';
     }
-    // Default to dark mode
-    return true;
+    // Default to signature Pencil & Paper Warm Neutral mode
+    return false;
   });
 
   const toggleTheme = () => {
